@@ -211,10 +211,9 @@ function TrainerDetailView({ trainer, isAdmin, onDeleteCv, onTrainerChange }) {
                 <div className="rounded-xl border border-[#ff8829]/25 bg-white p-4 shadow-sm sm:col-span-2">
                     <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#b45309]">Professional profile</p>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <DetailField label="Training partner" value={partner} />
                         <DetailField label="Years of experience" value={trainer.years_of_experience} />
                         <DetailField label="Categories" value={specializations} className="sm:col-span-2" />
-                        <DetailField label="Technologies" value={technologies} className="sm:col-span-2" />
+                        <DetailField label="Training partner" value={partner} className="sm:col-span-2" />
                     </div>
                 </div>
                 <DetailField label="Record ID" value={trainer.$id} className="font-mono text-xs sm:col-span-2" />
@@ -240,13 +239,13 @@ export function TrainerTable({ trainers, isLoading, onEdit, onDelete, onDeleteCv
     const { pagedItems, page, setPage, pageSize, setPageSize, total, totalPages, rangeFrom, rangeTo, } = pagination;
     return (<div className="overflow-hidden rounded-2xl border border-[#047857]/15 bg-gradient-to-br from-white via-white to-[#047857]/[0.03] shadow-sm">
       <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px]">
+      <table className="w-full min-w-[760px]">
         <thead className="border-b border-[#047857]/15 bg-gradient-to-r from-[#047857]/10 via-[#047857]/5 to-[#ff8829]/10">
           <tr>
             <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#1f2937] sm:px-4 sm:py-3">Name</th>
             <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#1f2937] sm:px-4 sm:py-3">Experience</th>
             <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#1f2937] sm:px-4 sm:py-3">Categories</th>
-            <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#1f2937] sm:px-4 sm:py-3">Partner</th>
+            <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#1f2937] sm:px-4 sm:py-3">Technology</th>
             <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#1f2937] sm:px-4 sm:py-3">Role</th>
             <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#1f2937] sm:px-4 sm:py-3">Status</th>
             <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-[#1f2937] sm:px-4 sm:py-3">Actions</th>
@@ -259,8 +258,8 @@ export function TrainerTable({ trainers, isLoading, onEdit, onDelete, onDeleteCv
               <td className="max-w-[200px] truncate px-3 py-3 text-sm text-gray-600 sm:px-4 sm:py-4" title={formatSpecializationsDisplay(trainer)}>
                 {formatSpecializationsDisplay(trainer) || '—'}
               </td>
-              <td className="max-w-[160px] truncate px-3 py-3 text-sm text-gray-600 sm:px-4 sm:py-4" title={getTrainerPartnerName(trainer)}>
-                {getTrainerPartnerName(trainer) || '—'}
+              <td className="max-w-[220px] truncate px-3 py-3 text-sm text-gray-600 sm:px-4 sm:py-4" title={formatTechnologySelectionsDisplay(trainer)}>
+                {formatTechnologySelectionsDisplay(trainer) || '—'}
               </td>
               <td className="px-3 py-3 text-sm text-gray-600 sm:px-4 sm:py-4">{getRetcFacilitatorRoleLabel(trainer.role)}</td>
               <td className="px-3 py-3 text-sm sm:px-4 sm:py-4">
