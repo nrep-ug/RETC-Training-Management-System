@@ -119,10 +119,26 @@ function chartPercentTooltip(value, name, item) {
     return [String(value), label];
 }
 
-function pieSliceLabel({ name, value, percent }) {
-    if (value <= 0)
-        return '';
-    return `${name}: ${value} (${(percent ?? 0).toFixed(1)}%)`;
+function pieSliceLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent, value }) {
+    if (value <= 0 || !percent)
+        return null;
+    const radius = Number(innerRadius || 0) + (Number(outerRadius || 0) - Number(innerRadius || 0)) * 0.52;
+    const angle = -Number(midAngle || 0) * (Math.PI / 180);
+    const x = Number(cx || 0) + radius * Math.cos(angle);
+    const y = Number(cy || 0) + radius * Math.sin(angle);
+    return (
+        <text
+            x={x}
+            y={y}
+            fill="#ffffff"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={12}
+            fontWeight={700}
+        >
+            {`${Number(percent).toFixed(1)}%`}
+        </text>
+    );
 }
 function normalizeGender(value) {
     const v = String(value || '').trim().toLowerCase();
@@ -130,7 +146,7 @@ function normalizeGender(value) {
         return 'Male';
     if (v === 'female' || v === 'f')
         return 'Female';
-    return 'Other';
+    return '';
 }
 function normalizeCertificationStatus(value) {
     const v = String(value || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
@@ -354,8 +370,12 @@ export default function AnalyticsPage() {
             { name: 'Ongoing', count: statusMap.ongoing },
             { name: 'Completed', count: statusMap.completed },
         ], 'count');
-        const genderMap = { Male: 0, Female: 0, Other: 0 };
-        filteredTrainees.forEach((t) => { genderMap[normalizeGender(t.gender)]++; });
+        const genderMap = { Male: 0, Female: 0 };
+        filteredTrainees.forEach((t) => {
+            const gender = normalizeGender(t.gender);
+            if (gender)
+                genderMap[gender]++;
+        });
         const genderDistribution = enrichDistributionWithPercent(
             Object.entries(genderMap).map(([name, value]) => ({ name, value })),
             'value',
@@ -558,12 +578,21 @@ export default function AnalyticsPage() {
                 title: 'Participant Gender Distribution (%)',
                 description: 'Share of filtered trainees by gender (all genders shown).',
                 element: (<ResponsiveContainer width="100%" height={chartH}>
-                  <PieChart>
-                    <Pie data={data.genderDistribution} cx="50%" cy="50%" labelLine={false} label={pieSliceLabel} outerRadius={90} fill={RETC_GREEN} dataKey="value" stroke="#fff" strokeWidth={2}>
+                  <PieChart margin={{ top: 8, right: 28, left: 28, bottom: 28 }}>
+                    <Pie data={data.genderDistribution} cx="50%" cy="46%" labelLine={false} label={pieSliceLabel} innerRadius={26} outerRadius={96} fill={RETC_GREEN} dataKey="value" stroke="#fff" strokeWidth={2}>
                       {data.genderDistribution.map((entry, index) => (
                         <Cell key={entry.name} fill={colorForLabel(CHART_GENDER_COLORS, entry.name, index)}/>
                       ))}
                     </Pie>
+                    <Legend
+                      verticalAlign="bottom"
+                      align="center"
+                      wrapperStyle={{ fontSize: 12, color: '#475569', paddingTop: 6 }}
+                      formatter={(value, _entry, index) => {
+                          const row = data.genderDistribution[index] || {};
+                          return `${value} (${row.percentLabel || '0%'})`;
+                      }}
+                    />
                     <Tooltip formatter={(value, name, item) => chartPercentTooltip(value, name, item)} contentStyle={chartTooltipStyle.contentStyle}/>
                   </PieChart>
                 </ResponsiveContainer>),
@@ -899,12 +928,12 @@ export default function AnalyticsPage() {
                     1: { halign: 'right', textColor: [15, 23, 42] },
                 },
             });
-            y = doc.lastAutoTable.finalY + 12;
+            y = doc.lastAutoTable.finalY + 8;
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11);
             doc.setTextColor(51, 65, 85);
             doc.text('SUMMARY METRICS', marginX, y);
-            y += 7;
+            y += 6;
             autoTable(doc, {
                 ...tableBase,
                 startY: y,
@@ -926,12 +955,12 @@ export default function AnalyticsPage() {
                     1: { halign: 'right', fontStyle: 'bold', textColor: [4, 120, 87] },
                 },
             });
-            y = doc.lastAutoTable.finalY + 12;
+            y = doc.lastAutoTable.finalY + 8;
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11);
             doc.setTextColor(51, 65, 85);
             doc.text('ENROLLMENTS BY COURSE CATEGORY', marginX, y);
-            y += 7;
+            y += 6;
             const courseRows = data.courseAttendance.length > 0
                 ? data.courseAttendance.map((item) => [item.course, formatCountWithPercent(item.trainees, stats.totalEnrollments, 1)])
                 : [['No course-level data in scope', '—']];
@@ -945,12 +974,12 @@ export default function AnalyticsPage() {
                     1: { halign: 'right', fontStyle: 'bold', textColor: [15, 23, 42] },
                 },
             });
-            y = doc.lastAutoTable.finalY + 12;
+            y = doc.lastAutoTable.finalY + 8;
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11);
             doc.setTextColor(51, 65, 85);
             doc.text('PARTICIPANT LEVEL (OVERALL)', marginX, y);
-            y += 7;
+            y += 6;
             const levelRows = levelByCategory.levelSummary.length > 0
                 ? levelSummaryPdfRows(levelByCategory.levelSummary)
                 : [['No level data', '—', '—']];
@@ -965,7 +994,7 @@ export default function AnalyticsPage() {
                     2: { halign: 'right', fontStyle: 'bold', textColor: [4, 120, 87] },
                 },
             });
-            y = doc.lastAutoTable.finalY + 12;
+            y = doc.lastAutoTable.finalY + 8;
             const matrixRows = levelByCategory.tableRows.length > 0
                 ? levelByCategoryPdfRows(levelByCategory.tableRows)
                 : [['No data in scope', '—', '—', '—', '—', '—']];
@@ -997,7 +1026,7 @@ export default function AnalyticsPage() {
                     5: { halign: 'right', fontStyle: 'bold', textColor: [4, 120, 87] },
                 },
             });
-            y = doc.lastAutoTable.finalY + 12;
+            y = doc.lastAutoTable.finalY + 8;
             if (filteredEnrollmentRows.length > 0) {
                 y = appendGenderReportSections(doc, y, {
                     marginX,
@@ -1013,7 +1042,7 @@ export default function AnalyticsPage() {
             doc.setFontSize(11);
             doc.setTextColor(51, 65, 85);
             doc.text('CERTIFICATION STATUS', marginX, y);
-            y += 7;
+            y += 6;
             const certRows = data.certificationDistribution.length > 0
                 ? data.certificationDistribution.map((item) => [item.name, formatCountWithPercent(item.value, stats.totalTrainees, 1)])
                 : [['No certification data in scope', '—']];

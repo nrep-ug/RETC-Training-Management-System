@@ -239,7 +239,7 @@ export function StudyTripSiteDialog({ open, onOpenChange, site, onSave }) {
                                     value={formData.size}
                                     onChange={(e) => handleChange('size', e.target.value)}
                                     placeholder="e.g. 15–20 participants, 2 hectares"
-                                    maxLength={100}
+                                    maxLength={20}
                                     disabled={isLoading}
                                 />
                             </div>

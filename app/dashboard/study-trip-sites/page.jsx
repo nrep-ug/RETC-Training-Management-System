@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Query } from 'appwrite';
+import { ID, Query } from 'appwrite';
 import { useAuth } from '@/components/auth-provider';
 import { databases, DB_ID, COLLECTIONS } from '@/lib/appwrite';
 import { fetchAllDocuments } from '@/lib/fetch-all-documents';
@@ -88,6 +88,9 @@ function formatStudyTripSiteSaveError(error) {
     const raw = error instanceof Error ? error.message : String(error);
     if (/duplicate|unique|already exists|409/i.test(raw))
         return 'A site with this name or email already exists (database unique rule).';
+    if (/route not found|general_route_not_found/i.test(raw)) {
+        return 'Appwrite could not find the study trip sites API route. Check that NEXT_PUBLIC_APPWRITE_DATABASE_ID and NEXT_PUBLIC_APPWRITE_STUDYTRIP_SITES_COLLECTION_ID are set on the deployed host (collection id: studytripsites), then redeploy. Also register this site hostname as a Web platform in the Appwrite project.';
+    }
     return raw;
 }
 
@@ -131,17 +134,22 @@ export default function StudyTripSitesPage() {
 
     const handleSaveSite = async (data) => {
         try {
+            if (!databases || !DB_ID || !COLLECTIONS.STUDY_TRIP_SITES) {
+                throw new Error('Study trip sites are not configured. Set NEXT_PUBLIC_APPWRITE_DATABASE_ID and NEXT_PUBLIC_APPWRITE_STUDYTRIP_SITES_COLLECTION_ID, then redeploy.');
+            }
             const excludeSiteId = documentStableId(selectedSite);
             const payload = buildStudyTripSiteWritePayload(data);
             await assertNoStudyTripSiteDuplicates(payload, { excludeId: excludeSiteId, localSites: sites });
 
             if (selectedSite) {
                 const updateId = String(selectedSite.$id || selectedSite.documentId || excludeSiteId).trim();
+                if (!updateId)
+                    throw new Error('Cannot update this site because its document id is missing.');
                 await databases.updateDocument(DB_ID, COLLECTIONS.STUDY_TRIP_SITES, updateId, payload);
                 setSites((prev) => prev.map((s) => (documentStableId(s) === excludeSiteId ? { ...s, ...payload } : s)));
             }
             else {
-                const response = await databases.createDocument(DB_ID, COLLECTIONS.STUDY_TRIP_SITES, 'unique()', payload);
+                const response = await databases.createDocument(DB_ID, COLLECTIONS.STUDY_TRIP_SITES, ID.unique(), payload);
                 setSites((prev) => [...prev, response]);
             }
 
