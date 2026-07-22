@@ -33,7 +33,6 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
         next_of_kin_name: '',
         next_of_kin_phone: '',
         consent_given: false,
-        consent_date: '',
     });
     const lastTraineeKeyRef = useRef('');
     useEffect(() => {
@@ -76,7 +75,6 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
                 next_of_kin_name: trainee.next_of_kin_name || '',
                 next_of_kin_phone: trainee.next_of_kin_phone || '',
                 consent_given: isConsentGiven(trainee.consent_given),
-                consent_date: trainee.consent_date ? String(trainee.consent_date).split('T')[0] : '',
             });
         }
         else {
@@ -94,7 +92,6 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
                 next_of_kin_name: '',
                 next_of_kin_phone: '',
                 consent_given: false,
-                consent_date: '',
             });
         }
     }, [trainee, open]);
@@ -112,9 +109,6 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
             if (!formData.gender) {
                 return 'Gender is required.';
             }
-            if (!String(formData.trainee_level || '').trim()) {
-                return 'Participant level is required (Beginner, Technician, or Trainer).';
-            }
             if (!String(formData.program_id || '').trim()) {
                 return `${COURSE_MODULE_LABELS.enrollmentLabel} is required.`;
             }
@@ -124,9 +118,7 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
             return '';
         }
         if (step === 3) {
-            if (!String(formData.qualification || '').trim()) {
-                return 'Qualification is required.';
-            }
+            // Qualification, next of kin, and consent are optional.
             return '';
         }
         return '';
@@ -145,9 +137,6 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
             await onSave({
                 ...formData,
                 gender,
-                consent_date: formData.consent_given && formData.consent_date
-                    ? new Date(formData.consent_date).toISOString()
-                    : (formData.consent_given ? new Date().toISOString() : ''),
             });
         }
         catch (error) {
@@ -250,19 +239,19 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
           {currentStep === 2 && (<>
           <div className="space-y-2">
             <Label htmlFor="trainee_level">
-              {trainee && (trainee.enrollments?.length || 0) > 1 ? 'Participant level for selected course *' : 'Participant level *'}
+              {trainee && (trainee.enrollments?.length || 0) > 1 ? 'Participant level for selected course' : 'Participant level'}
             </Label>
             <p className="text-xs leading-snug text-slate-500">
               {trainee && (trainee.enrollments?.length || 0) > 1
-                ? 'Applies only to the course selected below — each course can have its own level.'
-                : 'Beginner: new to the field. Technician: practicing or refresher. Trainer: delivers or supports training.'}
+                ? 'Optional. Applies only to the course selected below — each course can have its own level.'
+                : 'Optional. Beginner: new to the field. Technician: practicing or refresher. Trainer: delivers or supports training.'}
             </p>
             <Select value={formData.trainee_level || 'none'} onValueChange={(value) => handleChange('trainee_level', value === 'none' ? '' : value)}>
               <SelectTrigger disabled={isLoading}>
                 <SelectValue placeholder="Select level" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none" disabled>Select level</SelectItem>
+                <SelectItem value="none">Not specified</SelectItem>
                 {getTraineeLevelFormSelectOptions().map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                 ))}
@@ -358,7 +347,7 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
             <Input id="district" value={formData.district} onChange={(e) => handleChange('district', e.target.value)} placeholder="District name" disabled={isLoading}/>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="qualification">Qualification *</Label>
+            <Label htmlFor="qualification">Qualification</Label>
             <Input id="qualification" value={formData.qualification} onChange={(e) => handleChange('qualification', e.target.value)} placeholder="e.g., Bachelor&apos;s Degree" disabled={isLoading}/>
           </div>
           <div className="space-y-2">
@@ -394,10 +383,6 @@ export function TraineeDialog({ open, onOpenChange, trainee, onSave, programs = 
               </SelectContent>
             </Select>
           </div>
-          {formData.consent_given && (<div className="space-y-2">
-              <Label htmlFor="consent_date">Consent Date</Label>
-              <Input id="consent_date" type="date" value={formData.consent_date} onChange={(e) => handleChange('consent_date', e.target.value)} disabled={isLoading}/>
-            </div>)}
           </>)}
           </div>
 

@@ -127,6 +127,9 @@ function sanitizeTraineePayload(data) {
 }
 function buildTraineePayloadCandidates(payload, programId) {
     const base = { ...payload };
+    // consent_date was removed from the schema — never send it.
+    delete base.consent_date;
+    delete base.consentDate;
     if (programId) {
         base.program_id = programId;
     }
@@ -137,35 +140,43 @@ function buildTraineePayloadCandidates(payload, programId) {
             consent_given: normalizeConsentGivenForAppwrite(payload.consent_given),
         }
         : { ...base };
-    const withoutConsentDate = { ...withConsent };
-    delete withoutConsentDate.consent_date;
+    delete withConsent.consent_date;
+    delete withConsent.consentDate;
+    const withoutConsent = { ...withConsent };
+    delete withoutConsent.consent_given;
     const consentTrueFalse = withConsent.consent_given != null
         ? {
-        ...withoutConsentDate,
+        ...withConsent,
             consent_given: withConsent.consent_given === 'yes' ? 'true' : 'false',
         }
         : null;
     const candidates = consentTrueFalse
-        ? [withConsent, withoutConsentDate, consentTrueFalse]
-        : [withConsent, withoutConsentDate];
+        ? [withConsent, withoutConsent, consentTrueFalse]
+        : [withConsent, withoutConsent];
     if (levelKey) {
         const withLevel = { ...withConsent, trainee_level: levelKey };
         const withCamelLevel = { ...withConsent, traineeLevel: levelKey };
         delete withCamelLevel.trainee_level;
         const withShortLevel = { ...withConsent, level: levelKey };
         delete withShortLevel.trainee_level;
-        const withShortLevelNoDate = { ...withoutConsentDate, level: levelKey };
-        delete withShortLevelNoDate.trainee_level;
-        candidates.unshift(withShortLevel, withCamelLevel, withShortLevelNoDate, withLevel);
+        candidates.unshift(withShortLevel, withCamelLevel, withLevel);
     }
     else {
         const withoutLevel = { ...withConsent };
         delete withoutLevel.trainee_level;
-        const withoutLevelNoDate = { ...withoutConsentDate };
-        delete withoutLevelNoDate.trainee_level;
-        candidates.push(withoutLevel, withoutLevelNoDate);
+        candidates.push(withoutLevel);
     }
-    return candidates;
+    return candidates.map((c) => {
+        const next = { ...c };
+        delete next.consent_date;
+        delete next.consentDate;
+        return next;
+    });
+}
+function isUnknownConsentDateAttributeError(message) {
+    const msg = String(message || '');
+    return /Unknown attribute:\s*["']consent_date["']/i.test(msg)
+        || /Unknown attribute:\s*["']consentDate["']/i.test(msg);
 }
 async function updateTraineeProgramIdOnly(traineeId, programId) {
     const pid = String(programId || '').trim();
@@ -221,6 +232,11 @@ async function createTraineeWithFallback(payload, programId) {
                 attemptErrors.push(`Attempt ${i + 1}: ${msg}`);
                 continue;
             }
+            if (isUnknownConsentDateAttributeError(msg)) {
+                // Attribute removed — retry next candidate (all candidates omit consent_date).
+                attemptErrors.push(`Attempt ${i + 1}: ${msg}`);
+                continue;
+            }
             if (msg.includes('Participant level was not saved')) {
                 throw error;
             }
@@ -250,6 +266,10 @@ async function updateTraineeWithFallback(traineeId, payload, programId) {
             const msg = error instanceof Error ? error.message : String(error);
             if (isUnknownTraineeLevelAttributeError(msg)) {
                 sawUnknownLevel = true;
+                attemptErrors.push(`Attempt ${i + 1}: ${msg}`);
+                continue;
+            }
+            if (isUnknownConsentDateAttributeError(msg)) {
                 attemptErrors.push(`Attempt ${i + 1}: ${msg}`);
                 continue;
             }
@@ -549,9 +569,6 @@ export default function TraineesPage() {
             }
             const payload = sanitizeTraineePayload(data);
             payload.gender = payload.gender === 'Female' ? 'Female' : 'Male';
-            if (!String(payload.qualification || '').trim()) {
-                throw new Error('Qualification is required.');
-            }
             const { program_id, status: enrollmentStatus, trainee_level: enrollmentLevel, ...traineePayload } = payload;
             if (!program_id) {
                 throw new Error(`Please select a ${COURSE_MODULE_LABELS.moduleSingular} for this trainee.`);
