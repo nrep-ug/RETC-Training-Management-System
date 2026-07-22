@@ -6,7 +6,7 @@ import { Query } from 'appwrite';
 import { databases, DB_ID, COLLECTIONS } from '@/lib/appwrite';
 import { fetchAllDocuments } from '@/lib/fetch-all-documents';
 import { ProgramStatus } from '@/lib/types';
-import { assertValidCourseKey, getCourseKeyFromProgram, getCourseLabel, getCourseFilterSelectOptions, programMatchesCourseFilter, } from '@/lib/renewable-energy-courses';
+import { assertValidCourseKey, getCourseKeyFromProgram, getCourseLabel, getCourseFilterSelectOptions, programMatchesCourseFilter, toAppwriteCourseEnumValue, } from '@/lib/renewable-energy-courses';
 import { COURSE_MODULE_LABELS } from '@/lib/course-module-labels';
 import { RETC_FACILITATOR_LABELS } from '@/lib/retc-partner-labels';
 import {
@@ -39,7 +39,7 @@ function sanitizeProgramPayload(data, style = 'snake', includeDates = true) {
     if (rawDescription.length > PROGRAM_DESCRIPTION_MAX) {
         throw new Error(`Description must be at most ${PROGRAM_DESCRIPTION_MAX} characters.`);
     }
-    const course = assertValidCourseKey(data.course);
+    const course = toAppwriteCourseEnumValue(assertValidCourseKey(data.course));
     const base = {
         title: rawTitle,
         course,

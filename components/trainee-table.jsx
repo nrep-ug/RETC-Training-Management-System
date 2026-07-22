@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
 import { useClientPagination } from '@/hooks/use-client-pagination';
 import { getTraineeLevelLabel } from '@/lib/trainee-levels';
 import { TraineeLevelBadge } from '@/components/trainee-level-badge';
@@ -51,15 +50,6 @@ function getCertificationLabel(status) {
     if (normalized === 'pending')
         return 'Pending';
     return '—';
-}
-
-function formatDisplayDate(value) {
-    if (!value)
-        return '—';
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime()))
-        return String(value);
-    return format(d, 'MMM dd, yyyy');
 }
 
 function DetailField({ label, value, className = '' }) {
@@ -176,7 +166,6 @@ function TraineeDetailView({ trainee, programMap, courseMap, programFilterId = '
                     <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Consent & record</p>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <DetailField label="Data consent" value={consentGiven ? 'Consent given' : 'Not recorded'} />
-                        <DetailField label="Consent date" value={consentGiven ? formatDisplayDate(trainee.consent_date) : '—'} />
                         <DetailField label="Record ID" value={trainee.$id} className="font-mono text-xs sm:col-span-2" />
                     </div>
                 </div>

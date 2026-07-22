@@ -720,7 +720,6 @@ export default function ReportsPage() {
                 t.next_of_kin_name || '',
                 t.next_of_kin_phone || '',
                 isConsentGiven(t.consent_given) ? 'Yes' : 'No',
-                t.consent_date ? new Date(t.consent_date).toLocaleDateString() : '',
                 formatStatusLabelForPdf(t.status),
                 new Date(t.$createdAt || t.created_at).toLocaleDateString(),
             ]);

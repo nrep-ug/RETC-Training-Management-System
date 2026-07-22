@@ -186,13 +186,8 @@ export default function ImportTraineesPage() {
                             ? 'yes'
                             : 'no';
                     }
-                    if (row.consent_date) {
-                        const consentDate = new Date(row.consent_date);
-                        if (Number.isNaN(consentDate.getTime())) {
-                            throw new Error('Consent date must be a valid date.');
-                        }
-                        traineePayload.consent_date = consentDate.toISOString();
-                    }
+                    // consent_date is no longer stored — ignore if present in CSV
+                    delete traineePayload.consent_date;
                     const created = await databases.createDocument(DB_ID, COLLECTIONS.TRAINEES, 'unique()', {
                         ...traineePayload,
                     });
@@ -303,7 +298,7 @@ export default function ImportTraineesPage() {
         <div className="mb-8">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">CSV Format</h2>
           <div className="overflow-x-auto rounded-lg bg-gray-50 p-3 font-mono text-xs text-gray-600 break-words sm:p-4 sm:text-sm">
-            <p>email,name,phone,gender,district,qualification,program_id,next_of_kin_name,next_of_kin_phone,consent_given,consent_date</p>
+            <p>email,name,phone,gender,district,qualification,program_id,next_of_kin_name,next_of_kin_phone,consent_given</p>
             <p className="text-gray-500 mt-2">Example:</p>
             <p>john@example.com,John Doe,256123456789,Male,District1,Bachelor&apos;s,program123,Jane Doe,256700000000,yes,2026-04-30</p>
             <p>jane@example.com,Jane Smith,25698765432,Female,District2,Master&apos;s,program123,John Smith,256711111111,no,</p>
@@ -336,7 +331,7 @@ export default function ImportTraineesPage() {
           <div className="text-sm text-blue-800">
             <p className="font-medium mb-1">Requirements:</p>
             <ul className="list-disc list-inside space-y-1">
-              <li>CSV requires email and name; supports program_id, next_of_kin_name, next_of_kin_phone, consent_given, and consent_date</li>
+              <li>CSV requires email and name; supports program_id, next_of_kin_name, next_of_kin_phone, and consent_given</li>
               <li>Phone: international format with country code (e.g. +256712345678, +447911123456)</li>
               <li>Next of kin phone uses the same international format</li>
               <li>Gender values must be Male or Female</li>

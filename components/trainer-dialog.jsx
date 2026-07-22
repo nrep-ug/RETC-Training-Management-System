@@ -147,9 +147,7 @@ export function TrainerDialog({ open, onOpenChange, trainer, onSave, partners = 
             return '';
         }
         if (step === 3) {
-            if (removeCv || (!cvFile && !cvFileId)) {
-                return 'CV is required.';
-            }
+            // CV is optional — facilitators can be saved without one.
             return '';
         }
         return '';
@@ -399,7 +397,7 @@ export function TrainerDialog({ open, onOpenChange, trainer, onSave, partners = 
 
           {currentStep === 3 && (<>
           <div className="space-y-2">
-            <Label htmlFor="trainer_cv">CV *</Label>
+            <Label htmlFor="trainer_cv">CV (optional)</Label>
             <FileUploadZone
               id="trainer_cv"
               disabled={isLoading}
@@ -426,7 +424,7 @@ export function TrainerDialog({ open, onOpenChange, trainer, onSave, partners = 
                     setSubmitError(error instanceof Error ? error.message : 'Could not open CV.');
                 }
               } : undefined}
-              hint="Any file type is accepted"
+              hint="Optional — you can save the facilitator without a CV"
             />
           </div>
           </>)}

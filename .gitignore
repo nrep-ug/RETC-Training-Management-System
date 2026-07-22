@@ -16,3 +16,13 @@ node_modules
 .next/
 .DS_Store
 ecosystem.config.js
+
+# Local data / Excel imports (may contain personal data)
+*.xlsx
+*.xls
+~$*
+
+# One-off local scripts / Appwrite probe outputs
+*_once.js
+*_probe*.json
+import_*_report.json
